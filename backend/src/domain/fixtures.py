@@ -1,0 +1,28 @@
+SAMPLE = {
+    "nearest_limit": 1,
+    "clearance_cm": 15,
+    "vessels": [
+        {"vessel_id": "SKIM-01", "zone": "NORTH", "x_m": 40, "y_m": 30,
+         "status": "available", "capacity_kg": 250, "draft_cm": 38, "travel_budget_m": 240},
+        {"vessel_id": "SKIM-02", "zone": "NORTH", "x_m": -30, "y_m": 40,
+         "status": "available", "capacity_kg": 240, "draft_cm": 40, "travel_budget_m": 300},
+        {"vessel_id": "SKIM-03", "zone": "NORTH", "x_m": 0, "y_m": 1,
+         "status": "available", "capacity_kg": 160, "draft_cm": 25, "travel_budget_m": 400},
+        {"vessel_id": "SKIM-04", "zone": "NORTH", "x_m": 10, "y_m": 0,
+         "status": "available", "capacity_kg": 600, "draft_cm": 58, "travel_budget_m": 400},
+        {"vessel_id": "SKIM-05", "zone": "SOUTH", "x_m": 3, "y_m": 0,
+         "status": "available", "capacity_kg": 260, "draft_cm": 30, "travel_budget_m": 400},
+        {"vessel_id": "SKIM-06", "zone": "NORTH", "x_m": 6, "y_m": 8,
+         "status": "available", "capacity_kg": 260, "draft_cm": 30, "travel_budget_m": 15},
+        {"vessel_id": "SKIM-07", "zone": "NORTH", "x_m": 5, "y_m": 0,
+         "status": "maintenance", "capacity_kg": 300, "draft_cm": 30, "travel_budget_m": 400},
+    ],
+    "pickups": [
+        {"pickup_id": "NET-12", "zone": "NORTH", "x_m": 5, "y_m": 0,
+         "urgency": 2, "reported_minute": 420, "load_kg": 220, "depth_cm": 70},
+        {"pickup_id": "BOOM-07", "zone": "NORTH", "x_m": 0, "y_m": 0,
+         "urgency": 5, "reported_minute": 450, "load_kg": 220, "depth_cm": 65},
+        {"pickup_id": "REED-83", "zone": "NORTH", "x_m": 0, "y_m": 0,
+         "urgency": 2, "reported_minute": 433, "load_kg": 300, "depth_cm": 64},
+    ],
+}
