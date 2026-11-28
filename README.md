@@ -15,6 +15,8 @@
 
 在 PostgreSQL 临时船位表上建设 point GiST。SQL 先按航区、净载、吃水和航程筛选，再由 <-> 做 KNN 检索并保留边界并列。Python 用整数距离平方、剩余航程和船号裁决，按紧急度和上报时间占用船位。
 
+试派只排出候选船，班长确认后才落派单。确认按整批生效：占船和派单在同一个事务里提交，中途失败整批回滚，不留半批。不同批次可以同时确认；两批候选船互不相交时各自独立完成，撞上同一艘船时按行级咨询锁排队，后确认的批次对已被占用的船视作不可用，按原规则用空闲船重算。确认以批次为单位幂等：同一批次换一份试派重试也返回首次结果，不会重复发单。回船只解除本派单的占用，已回船的派单记录保留，船位可再被其他批次确认。
+
 使用米制平面坐标和直线往返航程，适用于巡检图上的近岸预派，不计算实际航道、水流和靠泊时间。
 
 ## 启动
@@ -55,7 +57,9 @@ API 网关 `http://127.0.0.1:18472`。直接后端端口为 `19472`，数据库�
 4. POST `/api/batches` 保存这次交班快照，请求示例如下。
 5. POST `/api/runs` 携带 `{"input_id":"<新批次 ID>"}` 创建后台执行。
 6. GET `/api/runs/{id}` 直到状态为 `succeeded`，检查证据。
-7. GET `/api/runs/{id}/export` 下载 JSON。管理员可以从 `/api/audit` 查到创建、排队和完成记录。
+7. POST `/api/dispatches/confirm` 携带 `{"batch_id":"<批次 ID>","run_id":"<试派任务 ID>"}` 确认派单。`run_id` 可省略，仅供追溯。返回 `{"created":true|false,"dispatch":{...}}`；`created` 为 `false` 表示这一批此前已确认，返回的是原结果。
+8. GET `/api/dispatches/{id}` 或 `/api/dispatches/batch/{batch_id}` 读取占船与派单。POST `/api/dispatches/{id}/return` 回船，可带 `{"vessel_ids":["SKIM-01"]}` 只回部分船，省略则回整批。
+9. GET `/api/runs/{id}/export` 下载 JSON。管理员可以从 `/api/audit` 查到创建、排队、完成、确认和回船记录。
 
 ```json
 {
@@ -175,9 +179,10 @@ API 网关 `http://127.0.0.1:18472`。直接后端端口为 `19472`，数据库�
 
 - `backend/src/domain/` 包含业务规格、输入、样本和机制实现。
 - `backend/src/routes/`、`services/`、`repositories/` 对应接口、执行和存取。
-- `backend/src/models.py` 定义用户、批次、任务、运行证据与审计表。
-- `backend/src/constants.py` 和 OpenAPI 定义角色与运行状态。任务状态依次为 queued、running、succeeded 或 failed。
-- `.env.example` 包含回环端口、数据库驱动、Redis 地址、JWT 与 seed 配置。
+- `backend/src/models.py` 定义用户、批次、任务、运行证据、派单（`dispatches` / `dispatch_orders`）与审计表。`dispatch_orders` 的 `reserved_vessel_id` 只在占船期间非空并加唯一约束，回船清空后派单记录仍保留。
+- `backend/src/constants.py` 和 OpenAPI 定义角色与运行状态。任务状态依次为 queued、running、succeeded 或 failed。审计动作还包括 `dispatch.created` 与 `dispatch.returned`。
+- `.env.example` 包含回环端口、数据库驱动、Redis 地址、JWT 与 seed 配置。可用 `DATABASE_URL`（或 `DB_HOST`）覆盖默认的 `db` 主机。
+- `backend/tests/` 覆盖确认、重算、幂等、整批回滚、回船与并发派单；设置 `DATABASE_URL` 后运行 `cd backend && pytest -q tests`。
 - 开发时可以用 `docker compose up -d --build backend worker` 单独迭代 Python 服务。BI 或其他下游可读取导出的 JSON。
 - 停止并清除本次演示数据使用 `docker compose down -v --remove-orphans`。
 

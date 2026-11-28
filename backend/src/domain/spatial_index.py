@@ -32,6 +32,7 @@ _EXPAND_BOUNDARY = _ELIGIBLE + """
 
 
 def create_spatial_index(connection: Connection, vessels: list[Vessel]) -> None:
+    connection.execute(text("DROP TABLE IF EXISTS dispatch_vessels"))
     connection.execute(text("""
         CREATE TEMP TABLE dispatch_vessels (
             vessel_id text PRIMARY KEY, zone text NOT NULL, status text NOT NULL,
